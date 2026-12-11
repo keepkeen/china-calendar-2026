@@ -48,4 +48,4 @@ python scripts/update_calendars.py
 python scripts/fetch_sources.py --year 2027
 ```
 
-`generate_calendar.py --year YEAR` 确认目标年度已登记，但仍生成全部已登记年度，防止长期订阅因单年重建而缩短。固定修订时间与 UTF-8 按字节折行使内容稳定、避免每次调度无意义变化。推送 main 只触发离线校验（只读权限，不自动部署）；原有每周定时与手动运行流程仍负责抓取、提交和 Pages 部署。日历仅发布到 `/china-calendar-2026/` 项目站点，不改博客仓库、自定义域名或 DNS。若需立刻上线，请在日历仓库手动运行工作流。
+`generate_calendar.py --year YEAR` 确认目标年度已登记，但仍生成全部已登记年度，防止长期订阅因单年重建而缩短。固定修订时间与 UTF-8 按字节折行使内容稳定、避免每次调度无意义变化。推送 main 会离线校验并部署已经审核的快照。定时任务独立复核网络数据；网络故障不会阻断已审核版本的发布。日历仅发布到 `/china-calendar-2026/` 项目站点，不修改博客仓库、自定义域名或 DNS。
