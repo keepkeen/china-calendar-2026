@@ -1,210 +1,209 @@
-
 from __future__ import annotations
 
 import argparse
 import csv
 import datetime as dt
-import json
 import re
 from html.parser import HTMLParser
-from pathlib import Path
 
 import requests
 
-from _common import DATA_DIR, save_json
+from _common import DATA_DIR, current_year, load_json, save_json, notice_for
 
-GOV_NOTICE_URL = "https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm"
 HKO_CSV_URL_TEMPLATE = "https://data.weather.gov.hk/weatherAPI/hko_data/calendar/nongli_calendar_{year}.csv"
-
-HOLIDAY_HEADINGS = {
-    "一、元旦：": "元旦",
-    "二、春节：": "春节",
-    "三、清明节：": "清明节",
-    "四、劳动节：": "劳动节",
-    "五、端午节：": "端午节",
-    "六、中秋节：": "中秋节",
-    "七、国庆节：": "国庆节",
+HKO_TEXT_URL_TEMPLATE = "https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T{year}c.txt"
+HOLIDAY_NAMES = ("元旦", "春节", "清明节", "劳动节", "端午节", "中秋节", "国庆节")
+LUNAR_FESTIVAL_RULES = {
+    ("十二月", "初八"): "腊八节", ("十二月", "廿三"): "北方小年",
+    ("正月", "初一"): "春节", ("正月", "十五"): "元宵节",
+    ("二月", "初二"): "龙抬头", ("三月", "初三"): "上巳节",
+    ("五月", "初五"): "端午节", ("七月", "初七"): "七夕",
+    ("七月", "十五"): "中元节", ("八月", "十五"): "中秋节",
+    ("九月", "初九"): "重阳节", ("十月", "初一"): "寒衣节",
+    ("十月", "十五"): "下元节",
 }
-
-LUNAR_FESTIVAL_RULES = [
-    {"name": "腊八节", "lunar_month": "十二月", "lunar_date": "初八"},
-    {"name": "北方小年", "lunar_month": "十二月", "lunar_date": "廿三"},
-    {"name": "除夕", "lunar_month": "十二月", "lunar_date": "廿九"},
-    {"name": "春节", "lunar_month": "正月", "lunar_date": "初一"},
-    {"name": "元宵节", "lunar_month": "正月", "lunar_date": "十五"},
-    {"name": "龙抬头", "lunar_month": "二月", "lunar_date": "初二"},
-    {"name": "上巳节", "lunar_month": "三月", "lunar_date": "初三"},
-    {"name": "端午节", "lunar_month": "五月", "lunar_date": "初五"},
-    {"name": "七夕", "lunar_month": "七月", "lunar_date": "初七"},
-    {"name": "中元节", "lunar_month": "七月", "lunar_date": "十五"},
-    {"name": "中秋节", "lunar_month": "八月", "lunar_date": "十五"},
-    {"name": "重阳节", "lunar_month": "九月", "lunar_date": "初九"},
-    {"name": "寒衣节", "lunar_month": "十月", "lunar_date": "初一"},
-    {"name": "下元节", "lunar_month": "十月", "lunar_date": "十五"},
-]
+# Only characters needed by the notice grammar, not a general-purpose converter.
+SIMPLIFY = str.maketrans("國務辦廳關於節勞動慶調發電號曆週閏", "国务办厅关于节劳动庆调发电号历周闰")
+MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 
 
 class HTMLTextExtractor(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.parts: list[str] = []
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.ignored = 0
 
-    def handle_data(self, data: str) -> None:
-        text = re.sub(r"\s+", " ", data).strip()
-        if text:
-            self.parts.append(text)
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.ignored += 1
 
-def cn_md_to_iso(year: int, s: str) -> str:
-    m = re.match(r"(\d+)月(\d+)日", s)
-    if not m:
-        raise ValueError(f"无法解析日期: {s}")
-    month, day = int(m.group(1)), int(m.group(2))
-    return f"{year:04d}-{month:02d}-{day:02d}"
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"} and self.ignored:
+            self.ignored -= 1
 
-
-def extract_text_lines(html: str) -> list[str]:
-    parser = HTMLTextExtractor()
-    parser.feed(html)
-    return parser.parts
+    def handle_data(self, data):
+        if not self.ignored:
+            self.parts.append(data)
 
 
 def parse_notice_ranges(year: int, html: str) -> tuple[list[dict], list[dict]]:
-    lines = extract_text_lines(html)
-    details: dict[str, str] = {}
-
-    for idx, line in enumerate(lines):
-        holiday_name = HOLIDAY_HEADINGS.get(line)
-        if holiday_name and idx + 1 < len(lines):
-            details[holiday_name] = lines[idx + 1]
-
-    holiday_ranges = []
-    makeup_workdays = []
-    for holiday_name in HOLIDAY_HEADINGS.values():
-        detail = details.get(holiday_name)
-        if not detail:
-            continue
-
-        start_match = re.search(r"(\d{1,2})月(\d{1,2})日", detail)
-        end_match = re.search(r"至(?:(\d{1,2})月)?(\d{1,2})日", detail)
-        if not start_match or not end_match:
-            continue
-
-        start_month = int(start_match.group(1))
-        start_day = int(start_match.group(2))
-        end_month = int(end_match.group(1)) if end_match.group(1) else start_month
-        end_day = int(end_match.group(2))
-        holiday_ranges.append({
-            "name": holiday_name,
-            "start": f"{year:04d}-{start_month:02d}-{start_day:02d}",
-            "end": f"{year:04d}-{end_month:02d}-{end_day:02d}",
-        })
-
-        makeup_section = detail.split("。", 1)[1] if "。" in detail else ""
-        for month, day in re.findall(r"(\d{1,2})月(\d{1,2})日", makeup_section):
-            makeup_workdays.append({
-                "date": f"{year:04d}-{int(month):02d}-{int(day):02d}",
-                "name": "调休补班",
-            })
-
+    parser = HTMLTextExtractor()
+    parser.feed(html)
+    text = re.sub(r"\s+", "", "".join(parser.parts)).translate(SIMPLIFY)
+    text = text.replace("(", "（").replace(")", "）").replace(",", "，").replace(":", "：")
+    title = f"国务院办公厅关于{year}年部分节假日安排的通知"
+    # Some official reposts omit 办公厅 in a metadata field, but the title must match.
+    if title not in text:
+        raise ValueError(f"通知标题与 {year} 不符")
+    headings = list(re.finditer(r"[一二三四五六七]、(" + "|".join(HOLIDAY_NAMES) + r")：", text))
+    if [m.group(1) for m in headings] != list(HOLIDAY_NAMES):
+        raise ValueError("通知必须恰好包含七个按序排列的节日条目")
+    holiday_ranges, makeup_workdays = [], []
+    # Both '1月1日至3日' and '6月9日' (with or without weekday parentheses).
+    md = r"(\d{1,2})月(\d{1,2})日"
+    paren = r"(?:（[^）]*）)?"
+    pattern = re.compile(md + paren + r"(?:至(?:(\d{1,2})月)?(\d{1,2})日" + paren + r")?放假(?:调休)?，共(\d+)天")
+    for i, m in enumerate(headings):
+        detail = text[m.end():headings[i+1].start() if i+1 < len(headings) else len(text)]
+        match = pattern.match(detail)
+        if not match:
+            raise ValueError(f"无法解析 {m.group(1)} 放假区间")
+        sm, sd, em, ed, count = match.groups()
+        start = dt.date(year, int(sm), int(sd))
+        end = dt.date(year, int(em or sm), int(ed or sd))
+        if (end-start).days+1 != int(count):
+            raise ValueError(f"{m.group(1)} 天数不匹配")
+        holiday_ranges.append(dict(name=m.group(1), start=start.isoformat(), end=end.isoformat()))
+        # Only consume a following explicit '上班' sentence; do not collect arbitrary dates.
+        tail = detail[match.end():].lstrip("。；")
+        work_pattern = re.compile(r"^((?:" + md + paren + r"[、，]?)+)上班")
+        while (work := work_pattern.match(tail)):
+            for month, day in re.findall(md, work.group(1)):
+                makeup_workdays.append(dict(date=dt.date(year, int(month), int(day)).isoformat(), name="调休补班"))
+            tail = tail[work.end():].lstrip("。；")
     return holiday_ranges, makeup_workdays
 
 
-def normalize_hko_gregorian_date(value: str) -> str:
-    return dt.datetime.strptime(value, "%d-%b-%y").date().isoformat()
+def get_text(url: str) -> str:
+    response = requests.get(url, timeout=30, headers={"User-Agent": "ChinaCalendar/2.0"})
+    response.raise_for_status()
+    for encoding in ("utf-8-sig", "big5", "gb18030"):
+        try:
+            return response.content.decode(encoding)
+        except UnicodeDecodeError:
+            pass
+    raise ValueError(f"无法解码: {url}")
+
 
 def fetch_notice_holidays(year: int) -> dict:
-    resp = requests.get(GOV_NOTICE_URL, timeout=30)
-    resp.raise_for_status()
-    resp.encoding = resp.apparent_encoding or "utf-8"
-    html = resp.text
+    entry = notice_for(year)
+    errors = []
+    for url in entry["notice_urls"]:
+        try:
+            html = get_text(url)
+            ranges, makeup = parse_notice_ranges(year, html)
+            extractor = HTMLTextExtractor(); extractor.feed(html)
+            normalized = re.sub(r"\s+", "", "".join(extractor.parts)).translate(SIMPLIFY)
+            numbers = set(re.findall(r"国办发明电〔\d{4}〕\d+号", normalized))
+            if entry["notice_number"] not in numbers:
+                raise ValueError(f"{year} 通知文号与已审核清单不符")
+            # Reviewed annual manifest is the trust boundary. Changed dates require review.
+            if ranges != entry["holiday_ranges"] or sorted(x["date"] for x in makeup) != sorted(entry["makeup_dates"]):
+                raise ValueError(f"{year} 通知解析结果与已审核清单不符")
+            return {"year": year, "source": {"name": f"国务院办公厅关于{year}年部分节假日安排的通知",
+                    "url": url, "notice_number": entry["notice_number"]},
+                    "holiday_ranges": ranges, "makeup_workdays": makeup, "fetched_from_network": True}
+        except (requests.RequestException, ValueError) as exc:
+            errors.append(exc)
+    if any(isinstance(e, ValueError) for e in errors):
+        raise ValueError(f"所有通知来源均未通过校验: {errors}")
+    raise requests.RequestException(f"所有通知来源均不可用: {errors}")
 
-    holiday_ranges, makeup_workdays = parse_notice_ranges(year, html)
 
-    return {
-        "year": year,
-        "source": {
-            "name": f"国务院办公厅关于{year}年部分节假日安排的通知",
-            "url": GOV_NOTICE_URL,
-        },
-        "holiday_ranges": holiday_ranges,
-        "makeup_workdays": makeup_workdays,
-        "fetched_from_network": True,
-    }
+def normalize_hko_gregorian_date(value: str) -> str:
+    value = value.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return dt.date.fromisoformat(value).isoformat()
+    day, month, year = value.split("-")
+    return dt.date(2000+int(year) if len(year)==2 else int(year), MONTHS[month], int(day)).isoformat()
 
-def _get_first(row: dict, candidates: list[str]) -> str | None:
-    for key in candidates:
-        if key in row and row[key]:
-            return row[key].strip()
-    return None
 
 def fetch_hko_csv(year: int) -> dict:
     url = HKO_CSV_URL_TEMPLATE.format(year=year)
-    resp = requests.get(url, timeout=30)
-    resp.raise_for_status()
-    resp.encoding = resp.apparent_encoding or "utf-8"
+    rows = list(csv.DictReader(get_text(url).splitlines()))
+    return {"year": year, "source": {"name": "香港天文台 / DATA.GOV.HK 公历与农历对照表", "csv_url": url},
+            "rows": rows, "fetched_from_network": True}
 
-    rows = list(csv.DictReader(resp.text.splitlines()))
-    return {
-        "year": year,
-        "source": {
-            "name": "香港天文台 / DATA.GOV.HK 公历与农历对照表",
-            "csv_url": url,
-        },
-        "rows": rows,
-        "fetched_from_network": True,
-    }
 
-def build_traditional_festivals(year: int, lunar_rows: list[dict]) -> dict:
+def parse_solar_terms(year: int, text: str) -> dict:
+    terms = []
+    for line in text.splitlines():
+        match = re.match(rf"^\s*{year}年(\d{{1,2}})月(\d{{1,2}})日\s+.*?\s+(清明|冬至)\s*$", line)
+        if match:
+            month, day, term = match.groups()
+            terms.append(dict(date=dt.date(year,int(month),int(day)).isoformat(),name="清明节" if term=="清明" else term,basis="二十四节气"))
+    if len(terms)!=2 or {x["name"] for x in terms}!={"清明节","冬至"}:
+        raise ValueError("香港天文台节气表缺失或重复")
+    return {"year":year,"source":{"name":f"香港天文台 {year} 公历与农历日期对照表（节气）","url":HKO_TEXT_URL_TEMPLATE.format(year=year)},"solar_term_festivals":terms}
+
+
+def build_traditional_festivals(year: int, lunar_rows: list[dict], solar_data: dict | None = None) -> dict:
     lookup = {}
     for row in lunar_rows:
-        gregorian = _get_first(row, ["Gregorian Date", "公历日期", "GregorianDate", "Date"])
-        lunar_month = _get_first(row, ["Lunar month", "農曆月份", "农历月份", "LunarMonth"])
-        lunar_date = _get_first(row, ["Lunar Date", "農曆日期", "农历日期", "LunarDate"])
-        if gregorian and lunar_month and lunar_date:
-            lookup[(lunar_month, lunar_date)] = normalize_hko_gregorian_date(gregorian)
-
+        d = dt.date.fromisoformat(normalize_hko_gregorian_date(row["Gregorian Date"]))
+        month, day = row["Lunar month"].strip().translate(SIMPLIFY), row["Lunar Date"].strip()
+        if d.year != year or d in lookup or not month or not day:
+            raise ValueError("农历 CSV 日期错误、重复或缺字段")
+        lookup[d] = (month, day)
+    days = (dt.date(year+1,1,1)-dt.date(year,1,1)).days
+    if set(lookup) != {dt.date(year,1,1)+dt.timedelta(days=i) for i in range(days)}:
+        raise ValueError("农历 CSV 未完整覆盖目标公历年")
     festivals = []
-    for rule in LUNAR_FESTIVAL_RULES:
-        gregorian = lookup.get((rule["lunar_month"], rule["lunar_date"]))
-        if gregorian:
-            festivals.append({
-                "date": gregorian,
-                "name": rule["name"],
-                "basis": f"农历{rule['lunar_month']}{rule['lunar_date']}",
-            })
+    for d,(month,day) in sorted(lookup.items()):
+        # Exact month matching excludes leap months; keep multiple real occurrences.
+        if (name := LUNAR_FESTIVAL_RULES.get((month,day))):
+            festivals.append(dict(date=d.isoformat(),name=name,basis=f"农历{month}{day}"))
+        if (month,day)==("正月","初一"):
+            eve = d-dt.timedelta(days=1)
+            eve_month,eve_day = lookup[eve]
+            if eve_month!="十二月" or eve_day not in {"廿九","三十"}:
+                raise ValueError("除夕与正月初一的农历数据不一致")
+            festivals.append(dict(date=eve.isoformat(),name="除夕",basis=f"农历{eve_month}{eve_day}"))
+    if solar_data is None:
+        solar_data = load_json(DATA_DIR / f"solar_term_festivals_{year}.json")
+    festivals.extend(solar_data["solar_term_festivals"])
+    return {"year":year,"source":{"name":"香港天文台 / DATA.GOV.HK 公历与农历对照表",
+            "csv_url":HKO_CSV_URL_TEMPLATE.format(year=year),"solar_term_url":HKO_TEXT_URL_TEMPLATE.format(year=year)},
+            "traditional_festivals":sorted(festivals,key=lambda x:(x["date"],x["name"])),"fetched_from_network":True}
 
-    solar_term_path = DATA_DIR / f"solar_term_festivals_{year}.json"
-    if solar_term_path.exists():
-        solar_term_data = json.loads(solar_term_path.read_text(encoding="utf-8"))
-        festivals.extend(solar_term_data.get("solar_term_festivals", []))
 
-    festivals.sort(key=lambda x: x["date"])
-    return {
-        "year": year,
-        "source": {
-            "name": "香港天文台 / DATA.GOV.HK 公历与农历对照表",
-            "csv_url": HKO_CSV_URL_TEMPLATE.format(year=year),
-            "with_solar_term_overrides": str((DATA_DIR / f"solar_term_festivals_{year}.json").name),
-        },
-        "traditional_festivals": festivals,
-        "fetched_from_network": True,
-    }
+def refresh(year: int) -> None:
+    from validate_sources import validate_data
+    # Retrieve and validate ALL candidate data before touching cached snapshots.
+    holidays = fetch_notice_holidays(year)
+    lunar = fetch_hko_csv(year)
+    solar = parse_solar_terms(year,get_text(HKO_TEXT_URL_TEMPLATE.format(year=year)))
+    trad = build_traditional_festivals(year,lunar["rows"],solar)
+    validate_data(year,holidays,trad,solar)
+    # Keep approved historical/festival snapshots unchanged on identical event data.
+    # Changed events must be explicitly reviewed, including the revision stamp.
+    for name, data, field in (("holidays",holidays,"holiday_ranges"),("traditional_festivals",trad,"traditional_festivals"),("solar_term_festivals",solar,"solar_term_festivals")):
+        path=DATA_DIR/f"{name}_{year}.json"
+        if path.exists() and sorted(load_json(path)[field],key=lambda x:(x.get("date",x.get("start")),x["name"])) != sorted(data[field],key=lambda x:(x.get("date",x.get("start")),x["name"])):
+            raise ValueError(f"{path.name} 数据变化，需要人工复核后更新快照和 revision_stamp")
+    # Preserve existing reviewed metadata; do not churn commits on successful re-fetches.
+    for name,data in (("holidays",holidays),("traditional_festivals",trad),("solar_term_festivals",solar),("hko_lunar",lunar)):
+        path=DATA_DIR/f"{name}_{year}.json"
+        if not path.exists():
+            save_json(path,data)
+    print(f"[OK] refreshed and verified network sources for {year}")
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--year", type=int, default=2026)
-    args = parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--year",type=int,default=current_year())
+    refresh(parser.parse_args().year)
 
-    holidays = fetch_notice_holidays(args.year)
-    save_json(DATA_DIR / f"holidays_{args.year}.json", holidays)
-
-    lunar_data = fetch_hko_csv(args.year)
-    save_json(DATA_DIR / f"hko_lunar_{args.year}.json", lunar_data)
-
-    festivals = build_traditional_festivals(args.year, lunar_data["rows"])
-    save_json(DATA_DIR / f"traditional_festivals_{args.year}.json", festivals)
-
-    print(f"[OK] refreshed network sources for {args.year}")
 
 if __name__ == "__main__":
     main()
