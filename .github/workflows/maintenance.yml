@@ -1,0 +1,61 @@
+name: Calendar source and subscription health
+on:
+  schedule:
+    - cron: "31 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: calendar-maintenance
+  cancel-in-progress: true
+jobs:
+  online-health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/check_live.py
+      - name: Report failing subscription
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Calendar subscription endpoint failed health check"
+          if [ "$(gh issue list --state open --search "\"$title\" in:title" --json title --jq 'length')" = 0 ]; then
+            gh issue create --title "$title" --body "One or more subscription URLs failed HTTPS, ICS or version checks. Inspect https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}. No calendar data was replaced."
+          fi
+  audit-and-discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Discover next annual official notice
+        run: python scripts/discover_notices.py
+      - name: Open review issue for candidate only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          year=$(python -c 'import json;print(json.load(open("notice-candidates.json"))["year"])')
+          count=$(python -c 'import json;print(len(json.load(open("notice-candidates.json"))["candidates"]))')
+          title="Review official holiday notice for $year"
+          if [ "$count" -gt 0 ] && [ "$(gh issue list --state open --search "\"$title\" in:title" --json title --jq 'length')" = 0 ]; then
+            gh issue create --title "$title" --body-file notice-candidates.json
+          fi
+      - name: Audit approved official sources (does not publish)
+        run: python scripts/update_calendars.py
+      - name: Report source validation failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Calendar official-source audit needs review"
+          if [ "$(gh issue list --state open --search "\"$title\" in:title" --json title --jq 'length')" = 0 ]; then
+            gh issue create --title "$title" --body "Check https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}. Last approved published calendars remain unchanged."
+          fi

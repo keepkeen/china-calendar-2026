@@ -55,6 +55,8 @@ def generate(year=None, dist=DIST_DIR):
     outputs[".nojekyll"]=b""
     # All input validation and rendering occur before replacing any file.
     for path,data in outputs.items(): atomic_write(dist/path,data)
+    from ios_calendar import generate_extras
+    generate_extras(dist)
     print(f"[OK] generated calendars for {years}")
 
 

@@ -105,7 +105,9 @@ def validate_dist(dist=DIST_DIR):
         path=dist/f"{p}.ics"
         require(parse_ics(path)==union[p],f"{path}: stable feed not the exact union")
         if 2026 in years: require((dist/f"{p}-2026.ics").read_bytes()==path.read_bytes(),"legacy alias mismatch")
-    print(f"[OK] validated {len(years)*len(PREFIXES)*2+len(PREFIXES)} ICS files, including stable and legacy aliases")
+    from ios_calendar import validate_extras
+    validate_extras(dist)
+    print(f"[OK] validated {len(years)*len(PREFIXES)*2+len(PREFIXES)} legacy ICS files and v2.3 catalog")
 
 
 if __name__=="__main__": validate_dist()

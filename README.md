@@ -49,3 +49,17 @@ python scripts/fetch_sources.py --year 2027
 ```
 
 `generate_calendar.py --year YEAR` 确认目标年度已登记，但仍生成全部已登记年度，防止长期订阅因单年重建而缩短。固定修订时间与 UTF-8 按字节折行使内容稳定、避免每次调度无意义变化。推送 main 会离线校验并部署已经审核的快照。定时任务独立复核网络数据；网络故障不会阻断已审核版本的发布。日历仅发布到 `/china-calendar-2026/` 项目站点，不修改博客仓库、自定义域名或 DNS。
+
+## v2.3：iOS 订阅中心
+
+在 https://keepkeen.github.io/china-calendar-2026/ 选择想要的日历。推荐只订阅 china-calendar-clean.ics（简洁综合版），或者用 public-holidays.ics + makeup-workdays.ics + ordinary-weekends.ics + culture-festivals.ics 组成拆分视图，不要重复订阅 days-off.ics、综合版、拆分版和旧别名。需要提醒时额外订阅 important-reminders.ics；festival-reminders.ics 可选。提醒时刻以北京时间转换为 UTC；iOS 订阅提醒、网络刷新和通知受系统设置限制，并非实时推送，不保证准时通知。iOS 内建农历更简洁，lunar-calendar.ics 供需要完整农历事件的人使用。
+
+新增长期订阅文件（均使用站点根目录的文件名，Raw 备用使用仓库 main/dist 同名文件）：
+- china-calendar-clean.ics：同日去重；public-holidays.ics：整段放假；makeup-workdays.ics：补班；days-off.ics：按标准双休制的休息日；ordinary-weekends.ics：不与假期重叠的周末；statutory-holidays.ics：13天全体公民法定假日。
+- important-reminders.ics：补班、复工与春节国庆准备提醒；festival-reminders.ics：主要传统节日前晚提醒；culture-festivals.ics：传统节日历法版；solar-terms.ics：二十四节气；lunar-calendar.ics：每日农历、干支、闰月。
+- observances.ics：现代节日；japan-holidays.ics：日本内阁府祝日；hong-kong-holidays.ics：香港政府公布公众假期（不含常规星期日）；moon-phases.ics：USNO月相；astronomy.ics：NASA日月食、IMO选录流星雨峰值夜。
+- catalog.json 列出每个订阅文件独立的实际覆盖年度、事件数量与 SHA-256。2028 年香港天文台历法已确认，独立历法日历覆盖 2026–2028，但中国实际放假、补班、休息日只发布已登记官方年度。日本/香港覆盖 2026–2027，月相目前仅 2027，天文食象与选录流星雨覆盖 2026–2027；没有预报未来调休。每种新数据按独立 JSON 快照更新，不能把旧日期直接移植到新年。
+- 法定假日依据 https://app.www.gov.cn/govdata/gov/202411/12/521605/article.html ，其他官方来源见 data/almanacs.json、data/region_holidays.json、data/astronomy.json。农历数据是从 HKO 公布的年度对照表核对的紧凑月首/节气快照，而非脚本直接下载的原始文件。
+- GitHub Actions 主分支推送/手动运行离线生成、双重 ICS 校验、提交生成文件到 Raw、部署 Pages、检查实际 HTTPS 响应和哈希。每日独立维护工作流验证 Pages、Raw、旧 URL，尝试发现下一年度官方通知并生成审核 issue（搜索页可能为动态页面，未找到不等于未公布），同时复核既有数据。发现候选或异常不自动覆盖已审核数据。新增年份仍须维护者确认官方通知、独立历法及地区/天文数据。
+- 2025年单日放假和国庆中秋合并格式作为回归测试，不对外发布未登记年份的假期。历史四个文件保持旧 UID 和原内容范围。若需回滚，将更新提交 revert 后再运行发布流程。
+- 所有地址使用 HTTPS；不要改博客域名、仓库名称或 DNS。线上验证成功也不能替代 iPhone 实机测试。

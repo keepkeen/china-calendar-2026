@@ -55,14 +55,19 @@ def parse_notice_ranges(year: int, html: str) -> tuple[list[dict], list[dict]]:
     # Some official reposts omit 办公厅 in a metadata field, but the title must match.
     if title not in text:
         raise ValueError(f"通知标题与 {year} 不符")
-    headings = list(re.finditer(r"[一二三四五六七]、(" + "|".join(HOLIDAY_NAMES) + r")：", text))
-    if [m.group(1) for m in headings] != list(HOLIDAY_NAMES):
-        raise ValueError("通知必须恰好包含七个按序排列的节日条目")
+    name_pattern = "(?:" + "|".join(HOLIDAY_NAMES) + ")"
+    headings = list(re.finditer(r"[一二三四五六七]、(" + name_pattern + r"(?:[、，]" + name_pattern + r")*)：", text))
+    groups=[re.split(r"[、，]",m.group(1)) for m in headings]
+    flat=[n for g in groups for n in g]
+    if len(flat)!=7 or set(flat)!=set(HOLIDAY_NAMES):
+        raise ValueError("通知必须完整且唯一覆盖七个节日（支持合并条目）")
+    if any(len(g)>1 and set(g)!={"国庆节","中秋节"} for g in groups):
+        raise ValueError("未知合并节日格式")
     holiday_ranges, makeup_workdays = [], []
     # Both '1月1日至3日' and '6月9日' (with or without weekday parentheses).
     md = r"(\d{1,2})月(\d{1,2})日"
     paren = r"(?:（[^）]*）)?"
-    pattern = re.compile(md + paren + r"(?:至(?:(\d{1,2})月)?(\d{1,2})日" + paren + r")?放假(?:调休)?，共(\d+)天")
+    pattern = re.compile(md + paren + r"(?:至(?:(\d{1,2})月)?(\d{1,2})日" + paren + r")?放假(?:调休)?(?:，共)?(\d+)天")
     for i, m in enumerate(headings):
         detail = text[m.end():headings[i+1].start() if i+1 < len(headings) else len(text)]
         match = pattern.match(detail)
@@ -73,7 +78,7 @@ def parse_notice_ranges(year: int, html: str) -> tuple[list[dict], list[dict]]:
         end = dt.date(year, int(em or sm), int(ed or sd))
         if (end-start).days+1 != int(count):
             raise ValueError(f"{m.group(1)} 天数不匹配")
-        holiday_ranges.append(dict(name=m.group(1), start=start.isoformat(), end=end.isoformat()))
+        holiday_ranges.append(dict(name="、".join(groups[i]), start=start.isoformat(), end=end.isoformat()))
         # Only consume a following explicit '上班' sentence; do not collect arbitrary dates.
         tail = detail[match.end():].lstrip("。；")
         work_pattern = re.compile(r"^((?:" + md + paren + r"[、，]?)+)上班")

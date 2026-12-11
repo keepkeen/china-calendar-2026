@@ -30,7 +30,10 @@ def validate_data(year, holidays, trad, solar):
     if "notice_number" in holidays["source"]:
         require(holidays["source"]["notice_number"]==entry["notice_number"], "通知文号不一致")
     ranges=holidays["holiday_ranges"]
-    require(len(ranges)==7 and {x["name"] for x in ranges}==REQUIRED_HOLIDAYS, "节日条目必须完整且唯一")
+    groups=[x["name"].split("、") for x in ranges]
+    names=[n for group in groups for n in group]
+    require(len(names)==7 and set(names)==REQUIRED_HOLIDAYS, "节日条目必须完整且唯一")
+    require(all(len(g)==1 or set(g)=={"国庆节","中秋节"} for g in groups), "未知合并节日")
     require(ranges==entry["holiday_ranges"], "放假日期与已审核官方清单不符")
     holiday_dates=set()
     periods={}
@@ -40,7 +43,7 @@ def validate_data(year, holidays, trad, solar):
         dates=set(daterange(item["start"],item["end"]))
         require(not holiday_dates & dates, "放假区间重叠")
         holiday_dates.update(dates)
-        periods[item["name"]]=dates
+        for name in item["name"].split("、"): periods[name]=dates
     makeup=holidays["makeup_workdays"]
     dates=[date_in_year(x["date"],year) for x in makeup]
     require(all(x["name"]=="调休补班" for x in makeup), "补班名称不一致")
