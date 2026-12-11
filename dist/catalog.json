@@ -1,0 +1,233 @@
+{
+  "version": "2.3.0",
+  "reviewed_holiday_years": [
+    2026,
+    2027
+  ],
+  "feeds": {
+    "china-calendar-clean": {
+      "name": "中国日历·简洁版",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 262,
+      "sha256": "94768a1f5ac1ae70497a40a890355796fcf35e0ae49beac9dc0e83b3df4874c2",
+      "url": "https://keepkeen.github.io/china-calendar-2026/china-calendar-clean.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/china-calendar-clean.ics"
+    },
+    "public-holidays": {
+      "name": "中国·放假安排",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 14,
+      "sha256": "7719c40f46363ebb473d2ce02202f5f84b91c3f489c340324cb8c4e725eafc4b",
+      "url": "https://keepkeen.github.io/china-calendar-2026/public-holidays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/public-holidays.ics"
+    },
+    "makeup-workdays": {
+      "name": "中国·调休补班",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 11,
+      "sha256": "03bd9063029308ae8dc11c6dade972ad314064ce57e9cbe88d711d3ad7f6c011",
+      "url": "https://keepkeen.github.io/china-calendar-2026/makeup-workdays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/makeup-workdays.ics"
+    },
+    "days-off": {
+      "name": "中国·实际休息日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 234,
+      "sha256": "77e2b917724240e7a8d2c53e7124ee1c1a678461f8c12124e72dbbe035e0578a",
+      "url": "https://keepkeen.github.io/china-calendar-2026/days-off.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/days-off.ics"
+    },
+    "ordinary-weekends": {
+      "name": "中国·普通周末",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 172,
+      "sha256": "4911307ccaa01da1d4494a403c93687129bc458ed940dd5af1305195c3d062ed",
+      "url": "https://keepkeen.github.io/china-calendar-2026/ordinary-weekends.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/ordinary-weekends.ics"
+    },
+    "statutory-holidays": {
+      "name": "中国·法定节假日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 26,
+      "sha256": "3ec585b3e3e3f7aa347647ef0224c0b6a02189215fb82213cb1ab58f8a5538ba",
+      "url": "https://keepkeen.github.io/china-calendar-2026/statutory-holidays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/statutory-holidays.ics"
+    },
+    "important-reminders": {
+      "name": "中国·假期与补班提醒",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 31,
+      "sha256": "859f075a1dcd97e152daff1091c04ca4300df55ac7d4aab8be05436aeb02aba7",
+      "url": "https://keepkeen.github.io/china-calendar-2026/important-reminders.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/important-reminders.ics"
+    },
+    "festival-reminders": {
+      "name": "传统节日·前晚提醒",
+      "years": [
+        2026,
+        2027,
+        2028
+      ],
+      "count": 27,
+      "sha256": "fbc2c4e3bd46410e1cf5577e226646e524688989b862159082b0da6042956385",
+      "url": "https://keepkeen.github.io/china-calendar-2026/festival-reminders.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/festival-reminders.ics"
+    },
+    "culture-festivals": {
+      "name": "中国·传统节日（历法版）",
+      "years": [
+        2026,
+        2027,
+        2028
+      ],
+      "count": 48,
+      "sha256": "a7248f931dc61ea66bb2aabccd39c35475624585a96e3d1a9930f9741f6db53a",
+      "url": "https://keepkeen.github.io/china-calendar-2026/culture-festivals.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/culture-festivals.ics"
+    },
+    "solar-terms": {
+      "name": "中国·二十四节气",
+      "years": [
+        2026,
+        2027,
+        2028
+      ],
+      "count": 72,
+      "sha256": "66e736a4fccfaa6b0dd94becc0bb29cce02bebe31cd7a6bfcbc93c0698444e6f",
+      "url": "https://keepkeen.github.io/china-calendar-2026/solar-terms.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/solar-terms.ics"
+    },
+    "lunar-calendar": {
+      "name": "中国·每日农历",
+      "years": [
+        2026,
+        2027,
+        2028
+      ],
+      "count": 1096,
+      "sha256": "1aa962cabac64e359791a06919946e2d8a3b57f91bda814fb30c55fa7d6cba0c",
+      "url": "https://keepkeen.github.io/china-calendar-2026/lunar-calendar.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/lunar-calendar.ics"
+    },
+    "observances": {
+      "name": "现代节日与纪念日",
+      "years": [
+        2026,
+        2027,
+        2028
+      ],
+      "count": 45,
+      "sha256": "d942c78dd4d6659c72b17c8b49897b088a26efb2b82b5b00fde3a59315352414",
+      "url": "https://keepkeen.github.io/china-calendar-2026/observances.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/observances.ics"
+    },
+    "japan-holidays": {
+      "name": "日本·国民祝日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 35,
+      "sha256": "a2e851a4a77f5d7dac4bd903d71ef7b0a011704bb3f2c0d47f6ae97e36a674e3",
+      "url": "https://keepkeen.github.io/china-calendar-2026/japan-holidays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/japan-holidays.ics"
+    },
+    "hong-kong-holidays": {
+      "name": "香港·公众假期",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 34,
+      "sha256": "5b9a9bb7631f00e3508744033450eb364ba420f6771ee4134b53b4c0f6d6d90e",
+      "url": "https://keepkeen.github.io/china-calendar-2026/hong-kong-holidays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/hong-kong-holidays.ics"
+    },
+    "moon-phases": {
+      "name": "天文·月相",
+      "years": [
+        2027
+      ],
+      "count": 49,
+      "sha256": "650140462889801d41961b5fd4ae410618babd177a90392db66f985932c95dd5",
+      "url": "https://keepkeen.github.io/china-calendar-2026/moon-phases.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/moon-phases.ics"
+    },
+    "astronomy": {
+      "name": "天文·日月食与流星雨",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 19,
+      "sha256": "8ec207cae7a8e76c9c7a02f4b3b4bf04e3990beb5dd88c330cfae20c0f6f611c",
+      "url": "https://keepkeen.github.io/china-calendar-2026/astronomy.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/astronomy.ics"
+    },
+    "china-calendar": {
+      "name": "中国节假日·双休·传统节日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 302,
+      "sha256": "c6ec312fc34756ef0d7e0c6548f11880972eda44689ff1a4d810d62c7352213a",
+      "url": "https://keepkeen.github.io/china-calendar-2026/china-calendar.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/china-calendar.ics"
+    },
+    "holidays": {
+      "name": "中国节假日与调休",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 73,
+      "sha256": "0159232bd8bda2dbcc21ed08d423e9bf4cd7e875970622ca1912e1156fa008df",
+      "url": "https://keepkeen.github.io/china-calendar-2026/holidays.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/holidays.ics"
+    },
+    "weekends": {
+      "name": "中国双休日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 197,
+      "sha256": "55630fd2eef0fe48a69b96572b1327383588984e5cc46682292828010d28df7c",
+      "url": "https://keepkeen.github.io/china-calendar-2026/weekends.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/weekends.ics"
+    },
+    "traditional-festivals": {
+      "name": "中国传统节日",
+      "years": [
+        2026,
+        2027
+      ],
+      "count": 32,
+      "sha256": "57208346c4438eb1d56ec54a00cabf14bc04c14b206d2cb72850a29d46c7ea48",
+      "url": "https://keepkeen.github.io/china-calendar-2026/traditional-festivals.ics",
+      "raw_url": "https://raw.githubusercontent.com/keepkeen/china-calendar-2026/main/dist/traditional-festivals.ics"
+    }
+  }
+}
